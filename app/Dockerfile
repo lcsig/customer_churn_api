@@ -21,8 +21,8 @@ COPY requirements.txt .
 RUN grep -v "churn_library" requirements.txt > requirements-base.txt && \
     uv pip install --system --target /root/.local -r requirements-base.txt
 
-# Install churn_library with --no-deps (skips PyTorch/CUDA - saves ~400MB!)
-RUN uv pip install --system --target /root/.local --no-deps \
+# Install churn_library with all its dependencies
+RUN uv pip install --system --target /root/.local \
     "churn_library @ git+https://github.com/lcsig/customer_churn.git@main"
 
 # --- Final stage ---
@@ -30,12 +30,13 @@ FROM python:3.10-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PATH="/root/.local/bin:$PATH"
+    PATH="/root/.local/bin:$PATH" \
+    PYTHONPATH="/root/.local"
 
 WORKDIR /app
 
-# Install runtime dependencies (cron for scheduler, curl for healthcheck)
-RUN apt-get update && apt-get install -y --no-install-recommends cron curl \
+# Install runtime dependencies (cron for scheduler, curl for healthcheck, libgomp for lightgbm)
+RUN apt-get update && apt-get install -y --no-install-recommends cron curl libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy installed packages from builder

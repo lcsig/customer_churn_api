@@ -1,6 +1,5 @@
 """Retraining Pipeline for Churn Prediction System."""
 
-import argparse
 from datetime import datetime, timedelta
 from typing import Dict, Optional
 
@@ -61,24 +60,17 @@ def create_feature_generator(db: CassandraManager, start: datetime, end: datetim
     return CassandraFeatureGenerator()
 
 
-def run_retraining(
-    model_type: str = None,
-    params: Optional[Dict] = None,
-    observation_days: int = None,
-    label_days: int = None,
-    experiment_name: str = None,
-    register: bool = True,
-) -> Optional[Dict]:
-    """Run the retraining pipeline."""
-    model_type = model_type or config.get("retraining.model_type", "lgbm")
-    observation_days = observation_days or config.get("features.observation_window_days", 28)
-    label_days = label_days or config.get("features.label_window_days", 14)
+def run_retraining() -> Optional[Dict]:
+    """Run the retraining pipeline. All settings loaded from config.yaml."""
+    model_type = config.get("retraining.model_type", "lgbm")
+    observation_days = config.get("features.observation_window_days", 28)
+    label_days = config.get("features.label_window_days", 14)
 
     if model_type not in MODEL_CLASSES:
         return None
 
     model_class = MODEL_CLASSES[model_type]
-    params = params or config.get(f"model_params.{model_type}", {})
+    params = config.get(f"model_params.{model_type}", {})
 
     try:
         db = get_db()
@@ -110,9 +102,7 @@ def run_retraining(
         # Features look back observation_days from cutoff
         # Labels look forward label_days from cutoff
         cutoff = end_date - timedelta(days=label_days)
-        experiment_name = (
-            experiment_name or f"churn_retrain_{model_type}_{end_date.strftime('%Y%m%d')}"
-        )
+        experiment_name = f"churn_retrain_{model_type}_{end_date.strftime('%Y%m%d')}"
         trainer = MLFlowTrainer(
             feature_generator=feature_gen,
             model_class=model_class,
@@ -139,7 +129,7 @@ def run_retraining(
             mlflow.sklearn.log_model(
                 model.model,
                 "model",
-                registered_model_name=registry_name if register else None,
+                registered_model_name=registry_name,
             )
             run_id = run.info.run_id
 
@@ -152,22 +142,8 @@ def run_retraining(
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Retrain churn prediction model")
-    parser.add_argument("--model", choices=list(MODEL_CLASSES.keys()), help="Model type")
-    parser.add_argument("--observation-days", type=int, help="Feature window days")
-    parser.add_argument("--label-days", type=int, help="Label window days")
-    parser.add_argument("--experiment", help="MLFlow experiment name")
-    parser.add_argument("--no-register", action="store_true", help="Skip model registry")
-    args = parser.parse_args()
-
-    result = run_retraining(
-        model_type=args.model,
-        observation_days=args.observation_days,
-        label_days=args.label_days,
-        experiment_name=args.experiment,
-        register=not args.no_register,
-    )
-
+    """Run retraining pipeline with settings from config.yaml."""
+    result = run_retraining()
     exit(0 if result else 1)
 
 

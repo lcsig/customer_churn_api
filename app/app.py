@@ -36,6 +36,21 @@ MODEL_CACHE_SECONDS = 300
 
 template_dir = Path(__file__).parent / "templates"
 app = Flask(__name__, template_folder=str(template_dir))
+
+
+# =============================================================================
+# Dashboard Routes (must be defined BEFORE Flask-RESTX Api initialization)
+# =============================================================================
+
+
+@app.route("/")
+def dashboard():
+    """Serve the churn prediction dashboard UI."""
+    return render_template("dashboard.html")
+
+
+# --- Flask-RESTX API Setup ---
+
 api = Api(
     app,
     version=API_VERSION,
@@ -417,7 +432,6 @@ class ReloadModel(Resource):
 @v1_admin_ns.route("/retrain")
 class RetrainModel(Resource):
     @v1_admin_ns.doc("retrain_model")
-    @v1_admin_ns.param("model", "Model type: lgbm, xgboost, catboost, rf", _in="query")
     @v1_admin_ns.response(HTTPStatus.OK, "Retraining completed", models.success)
     @v1_admin_ns.response(HTTPStatus.INTERNAL_SERVER_ERROR, "Retraining failed", models.error)
     def post(self):
@@ -425,10 +439,8 @@ class RetrainModel(Resource):
         try:
             from retrain_pipeline import run_retraining
 
-            model_type = request.args.get("model", config.get("retraining.model_type", "lgbm"))
-
-            # Run retraining
-            result = run_retraining(model_type=model_type, register=True)
+            # Run retraining (all settings loaded from config.yaml)
+            result = run_retraining()
 
             if result and result.get("success"):
                 # Force reload the newly trained model
@@ -651,12 +663,6 @@ def generate_batch_predictions() -> dict:
         return {"success": False, "error": f"Database connection failed: {str(e)}"}
     except Exception as e:
         return {"success": False, "error": str(e)}
-
-
-@app.route("/")
-def dashboard():
-    """Serve the churn prediction dashboard UI."""
-    return render_template("dashboard.html")
 
 
 @app.route("/api/churn-predictions")
