@@ -1,0 +1,2 @@
+# Scripts dependencies (app deps are in app/requirements.txt)
+requests>=2.28.0

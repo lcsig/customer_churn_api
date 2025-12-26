@@ -1,0 +1,12 @@
+# Production dependencies for Churn Prediction System
+flask>=3.0.0
+flask-restx>=1.3.0
+cassandra-driver>=3.29.0
+mlflow>=3.6.0
+pandas>=2.0.0
+scikit-learn>=1.3.0
+pyyaml>=6.0.0
+numpy>=1.24.0
+
+# Training library (installed with --no-deps in Dockerfile to skip PyTorch/CUDA)
+churn_library @ git+https://github.com/lcsig/customer_churn.git@main

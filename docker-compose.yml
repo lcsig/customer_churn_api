@@ -1,0 +1,81 @@
+services:
+  # Cassandra Database
+  cassandra:
+    image: cassandra:4.1
+    container_name: churn_cassandra
+    ports:
+      - "9042:9042"
+    environment:
+      - CASSANDRA_CLUSTER_NAME=ChurnCluster
+      - CASSANDRA_DC=dc1
+      - CASSANDRA_RACK=rack1
+      - MAX_HEAP_SIZE=512M
+      - HEAP_NEWSIZE=128M
+    volumes:
+      - cassandra_data:/var/lib/cassandra
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'describe cluster'"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+    networks:
+      - churn_network
+
+  # Churn Prediction API
+  api:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    image: churn-prediction:latest
+    container_name: churn_api
+    ports:
+      - "8080:8080"
+    environment:
+      - MLFLOW_USERNAME=${MLFLOW_USERNAME}
+      - MLFLOW_PASSWORD=${MLFLOW_PASSWORD}
+    command: ["api"]
+    depends_on:
+      cassandra:
+        condition: service_healthy
+    networks:
+      - churn_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health/check"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # Scheduled Retraining (cron-based)
+  scheduler:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    image: churn-prediction:latest
+    container_name: churn_scheduler
+    environment:
+      - MLFLOW_USERNAME=${MLFLOW_USERNAME}
+      - MLFLOW_PASSWORD=${MLFLOW_PASSWORD}
+    command: ["scheduler"]
+    depends_on:
+      - api  # Ensures image is built first
+      - cassandra
+    networks:
+      - churn_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "pgrep", "cron"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  cassandra_data:
+    driver: local
+
+networks:
+  churn_network:
+    driver: bridge

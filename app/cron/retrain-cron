@@ -1,0 +1,3 @@
+# Retrain the churn prediction model every Monday at 00:00 AM
+# Model type is loaded from config.yaml (retraining.model_type)
+0 0 * * 1 cd /app && python retrain_pipeline.py >> /var/log/cron.log 2>&1

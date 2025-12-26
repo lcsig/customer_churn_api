@@ -1,0 +1,18 @@
+[project]
+name = "churn_prediction_api"
+version = "1.0.0"
+description = "Production API for Customer Churn Prediction System"
+requires-python = ">=3.10"
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+ignore = ["E501"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"

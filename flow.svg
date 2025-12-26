@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 950 650">
+  <defs>
+    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#333" />
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="950" height="650" fill="#f8f9fa" />
+
+  <!-- User / Client App -->
+  <rect x="20" y="180" width="120" height="80" rx="5" fill="#e3f2fd" stroke="#2196f3" stroke-width="2"/>
+  <text x="80" y="215" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#0d47a1">User / Client App</text>
+  <text x="80" y="235" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">Generates Events</text>
+
+  <!-- Flask API Box (Main container) -->
+  <rect x="180" y="80" width="400" height="300" rx="8" fill="none" stroke="#ff9800" stroke-width="2" stroke-dasharray="8,4"/>
+  <text x="380" y="105" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#e65100">Flask API (Port 8080)</text>
+
+  <!-- Events API -->
+  <rect x="200" y="130" width="160" height="70" rx="5" fill="#fff3e0" stroke="#ff9800" stroke-width="2"/>
+  <text x="280" y="155" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#e65100">Events API</text>
+  <text x="280" y="175" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#bf360c">POST /v1/events/</text>
+  <text x="280" y="190" text-anchor="middle" font-family="Arial, sans-serif" font-size="9" fill="#555">(Write to DB)</text>
+
+  <!-- Prediction API -->
+  <rect x="200" y="220" width="160" height="70" rx="5" fill="#fff3e0" stroke="#ff9800" stroke-width="2"/>
+  <text x="280" y="245" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#e65100">Prediction API</text>
+  <text x="280" y="265" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#bf360c">GET /v1/predict/&lt;user_id&gt;</text>
+  <text x="280" y="280" text-anchor="middle" font-family="Arial, sans-serif" font-size="9" fill="#555">(Load Model + History)</text>
+
+  <!-- Admin API -->
+  <rect x="400" y="130" width="160" height="70" rx="5" fill="#fff3e0" stroke="#ff9800" stroke-width="2"/>
+  <text x="480" y="155" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#e65100">Admin API</text>
+  <text x="480" y="175" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#bf360c">/v1/admin/*</text>
+  <text x="480" y="190" text-anchor="middle" font-family="Arial, sans-serif" font-size="9" fill="#555">(Config, Retrain, Reload)</text>
+
+  <!-- Health API -->
+  <rect x="400" y="220" width="160" height="70" rx="5" fill="#fff3e0" stroke="#ff9800" stroke-width="2"/>
+  <text x="480" y="245" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#e65100">Health API</text>
+  <text x="480" y="265" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#bf360c">GET /health/check</text>
+  <text x="480" y="280" text-anchor="middle" font-family="Arial, sans-serif" font-size="9" fill="#555">(DB + MLFlow status)</text>
+
+  <!-- Dashboard endpoint -->
+  <rect x="200" y="310" width="360" height="50" rx="5" fill="#f3e5f5" stroke="#9c27b0" stroke-width="2"/>
+  <text x="380" y="335" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="bold" fill="#4a148c">Dashboard UI: GET / &amp; /api/churn-predictions</text>
+  <text x="380" y="350" text-anchor="middle" font-family="Arial, sans-serif" font-size="9" fill="#555">(Batch predictions visualization)</text>
+
+  <!-- Cassandra DB -->
+  <path d="M 620 180 C 620 170 720 170 720 180 L 720 350 C 720 360 620 360 620 350 L 620 180" fill="#e8f5e9" stroke="#4caf50" stroke-width="2"/>
+  <ellipse cx="670" cy="180" rx="50" ry="10" fill="#c8e6c9" stroke="#4caf50" stroke-width="2" />
+  <text x="670" y="260" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="bold" fill="#1b5e20">Cassandra</text>
+  <text x="670" y="280" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#2e7d32">Events Storage</text>
+  <text x="670" y="295" text-anchor="middle" font-family="Arial, sans-serif" font-size="9" fill="#555">(Port 9042)</text>
+
+  <!-- MLFlow Model Registry -->
+  <rect x="760" y="180" width="160" height="100" rx="5" fill="#e1f5fe" stroke="#03a9f4" stroke-width="2"/>
+  <text x="840" y="210" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#01579b">MLFlow</text>
+  <text x="840" y="230" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#0277bd">Model Registry</text>
+  <line x1="775" y1="245" x2="905" y2="245" stroke="#03a9f4" stroke-width="1"/>
+  <text x="840" y="265" text-anchor="middle" font-family="Arial, sans-serif" font-size="9" fill="#555">Track, Version &amp;</text>
+  <text x="840" y="278" text-anchor="middle" font-family="Arial, sans-serif" font-size="9" fill="#555">Serve Models</text>
+
+  <!-- Weekly Cron Job (Scheduler) -->
+  <rect x="250" y="520" width="400" height="80" rx="5" fill="#eceff1" stroke="#607d8b" stroke-width="2"/>
+  <text x="450" y="550" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" font-weight="bold" fill="#37474f">Scheduler (Weekly Cron Job)</text>
+  <text x="450" y="570" text-anchor="middle" font-family="Arial, sans-serif" font-size="10" fill="#555">1. Fetch Events → 2. Train Model → 3. Register to MLFlow</text>
+  <text x="450" y="588" text-anchor="middle" font-family="Arial, sans-serif" font-size="9" fill="#78909c">Every Monday at midnight</text>
+
+  <!-- Arrows -->
+  <!-- User to Events API -->
+  <line x1="140" y1="220" x2="200" y2="165" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" />
+  <text x="155" y="180" text-anchor="middle" font-family="Arial, sans-serif" font-size="8" fill="#555">Events</text>
+
+  <!-- User to Prediction API -->
+  <line x1="140" y1="220" x2="200" y2="255" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" />
+  <text x="155" y="255" text-anchor="middle" font-family="Arial, sans-serif" font-size="8" fill="#555">Query</text>
+
+  <!-- Events API to Cassandra (routes above Admin/Health APIs) -->
+  <path d="M 360 150 L 385 150 L 385 115 L 595 115 L 595 220 L 620 220" fill="none" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" />
+  <text x="490" y="108" text-anchor="middle" font-family="Arial, sans-serif" font-size="8" fill="#555">Write Events</text>
+
+  <!-- Prediction API to Cassandra (routes below Admin/Health APIs) -->
+  <path d="M 360 270 L 385 270 L 385 300 L 595 300 L 595 280 L 620 280" fill="none" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" />
+
+  <!-- Prediction API to MLFlow (routes left, down outside container, then right) -->
+  <path d="M 200 255 L 170 255 L 170 420 L 760 420 L 760 280" fill="none" stroke="#333" stroke-width="2" stroke-dasharray="5,5" marker-end="url(#arrowhead)" />
+  <text x="465" y="435" text-anchor="middle" font-family="Arial, sans-serif" font-size="8" fill="#555">Load Model</text>
+
+  <!-- Cassandra to Scheduler -->
+  <path d="M 670 360 L 670 440 L 450 440 L 450 520" fill="none" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" />
+  <text x="560" y="455" text-anchor="middle" font-family="Arial, sans-serif" font-size="8" fill="#555">Fetch Training Data</text>
+
+  <!-- Scheduler to MLFlow -->
+  <path d="M 650 560 L 840 560 L 840 280" fill="none" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)" />
+  <text x="755" y="575" text-anchor="middle" font-family="Arial, sans-serif" font-size="8" fill="#555">Register Model</text>
+
+  <!-- Admin API to MLFlow (routes above) -->
+  <path d="M 560 165 L 590 165 L 590 50 L 840 50 L 840 180" fill="none" stroke="#333" stroke-width="2" stroke-dasharray="5,5" marker-end="url(#arrowhead)" />
+  <text x="715" y="42" text-anchor="middle" font-family="Arial, sans-serif" font-size="8" fill="#555">Reload/Retrain</text>
+
+  <!-- Swagger docs label -->
+  <text x="595" y="395" text-anchor="middle" font-family="Arial, sans-serif" font-size="9" fill="#666">API Docs: /docs</text>
+
+</svg>
