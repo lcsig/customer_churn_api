@@ -182,6 +182,11 @@
             font-weight: 400;
         }
 
+        .stat-card.churn .stat-value { color: var(--accent-coral); }
+        .stat-card.churn {
+            border-color: var(--accent-coral);
+            background: linear-gradient(135deg, var(--bg-card), rgba(255, 107, 107, 0.08));
+        }
         .stat-card.high .stat-value { color: var(--risk-high); }
         .stat-card.medium .stat-value { color: var(--risk-medium); }
         .stat-card.low .stat-value { color: var(--risk-low); }
@@ -612,6 +617,10 @@
                 <div class="stat-label">Total Users</div>
                 <div class="stat-value" id="total-users">-</div>
             </div>
+            <div class="stat-card churn">
+                <div class="stat-label">Will Churn</div>
+                <div class="stat-value" id="will-churn">-</div>
+            </div>
             <div class="stat-card high">
                 <div class="stat-label">High Risk</div>
                 <div class="stat-value" id="high-risk">-</div>
@@ -655,7 +664,27 @@
         let allPredictions = [];
         let currentFilter = 'all';
 
+        async function fetchStats() {
+            // Fetch basic stats first (works without model)
+            try {
+                const response = await fetch('/api/stats');
+                const data = await response.json();
+
+                if (data.success) {
+                    document.getElementById('total-users').textContent = data.total_users;
+                    if (data.cutoff_date) {
+                        document.getElementById('data-date').textContent = `Data up to: ${formatDate(data.cutoff_date)}`;
+                    }
+                }
+            } catch (error) {
+                console.warn('Could not fetch stats:', error);
+            }
+        }
+
         async function fetchPredictions() {
+            // First load basic stats (independent of model)
+            await fetchStats();
+
             try {
                 const response = await fetch('/api/churn-predictions');
                 const data = await response.json();
@@ -679,6 +708,7 @@
             // Update stats
             const stats = data.statistics;
             document.getElementById('total-users').textContent = stats.total_users;
+            document.getElementById('will-churn').textContent = stats.will_churn;
             document.getElementById('high-risk').textContent = stats.high_risk;
             document.getElementById('medium-risk').textContent = stats.medium_risk;
             document.getElementById('low-risk').textContent = stats.low_risk;

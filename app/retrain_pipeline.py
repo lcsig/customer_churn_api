@@ -1,5 +1,6 @@
 """Retraining Pipeline for Churn Prediction System."""
 
+import logging
 from datetime import datetime, timedelta
 from typing import Dict, Optional
 
@@ -11,6 +12,9 @@ from ml_training.features.feature_set1 import FeatureSet1
 from ml_training.features.feature_set2 import FeatureSet2
 from ml_training.mlflow_trainer import MLFlowTrainer
 from ml_training.models import CatBoostModel, LGBMModel, RandomForestModel, XGBoostModel
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 MODEL_CLASSES = {
     "lgbm": LGBMModel,
@@ -74,7 +78,8 @@ def run_retraining() -> Optional[Dict]:
 
     try:
         db = get_db()
-    except Exception:
+    except Exception as e:
+        logger.exception(f"Failed to connect to database: {e}")
         return None
 
     try:
@@ -102,16 +107,14 @@ def run_retraining() -> Optional[Dict]:
         # Features look back observation_days from cutoff
         # Labels look forward label_days from cutoff
         cutoff = end_date - timedelta(days=label_days)
-        experiment_name = f"churn_retrain_{model_type}_{end_date.strftime('%Y%m%d')}"
         trainer = MLFlowTrainer(
             feature_generator=feature_gen,
             model_class=model_class,
-            tracking_uri=config.get_mlflow_uri(),
-            experiment_name=experiment_name,
             observation_window_days=observation_days,
             label_window_days=label_days,
             use_class_weights=config.get("retraining.use_class_weights", True),
-            enable_mlflow=True,
+            enable_mlflow=False,
+            test_size=0.0,
         )
 
         trainer.split_users(feature_gen.df["userId"].unique().tolist())
@@ -120,22 +123,23 @@ def run_retraining() -> Optional[Dict]:
         if model is None:
             return None
 
+        # Register model to MLflow Model Registry
         mlflow.set_tracking_uri(config.get_mlflow_uri())
-        mlflow.set_experiment(experiment_name)
         registry_name = config.get("mlflow.model_name", "Production")
 
-        with mlflow.start_run(run_name=f"final_{model_type}") as run:
-            mlflow.log_params({"model_type": model_type, "cutoff": str(cutoff.date()), **params})
-            mlflow.sklearn.log_model(
-                model.model,
-                "model",
-                registered_model_name=registry_name,
-            )
-            run_id = run.info.run_id
+        # Ensure we use an experiment
+        mlflow.set_experiment("churn_production")
 
-        return {"success": True, "run_id": run_id, "model_type": model_type}
+        model_info = mlflow.sklearn.log_model(
+            model.model,
+            artifact_path="model",
+            registered_model_name=registry_name,
+        )
 
-    except Exception:
+        return {"success": True, "run_id": model_info.run_id, "model_type": model_type}
+
+    except Exception as e:
+        logger.exception(f"Retraining failed: {e}")
         return None
     finally:
         db.close()

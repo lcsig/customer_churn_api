@@ -120,8 +120,8 @@ This system predicts customer churn probability based on user event data (e.g., 
 | `api_models.py` | Flask-RESTX model definitions for API request/response schemas. Defines models for events, predictions, health status, errors, and configuration. Specifies required event fields: `userId`, `ts`, `sessionId`, `page`, `auth`, `level`, `itemInSession`. |
 | `config.py` | Configuration loader that reads from `config.yaml`. Provides `get()` function with dot notation access (e.g., `config.get("api.port")`). Handles MLFlow URI construction with optional authentication from environment variables. |
 | `config.yaml` | YAML configuration file with settings for: API (host, port), MLFlow (tracking URI, model name), Cassandra (hosts, port, keyspace), features (observation window, label window), model parameters for each algorithm, and prediction thresholds. |
-| `db_manager.py` | Cassandra database manager class (`CassandraManager`). Handles connection management, schema initialization, event insertion, and various query methods for fetching events by user, time range, or up to a specific date. Creates the `events` table with `userId` as partition key and `ts` (timestamp) as clustering key. |
-| `retrain_pipeline.py` | Model retraining pipeline (176 lines). Fetches events from Cassandra, generates features using the configured feature set, trains the specified model type, logs to MLFlow, and optionally registers the model. Supports command-line arguments for model type, observation/label windows, and experiment name. |
+| `db_manager.py` | Cassandra database manager class (`CassandraManager`). Handles connection management, schema initialization, event insertion, and various query methods for fetching events by user, time range, or up to a specific date. Includes `get_stats()` for basic statistics (total users/events). Creates the `events` table with `userId` as partition key and `ts` (timestamp) as clustering key. |
+| `retrain_pipeline.py` | Model retraining pipeline. Fetches events from Cassandra, generates features using the configured feature set, trains the specified model type, and registers the model to MLFlow Model Registry. MLFlow experiment logging is disabled during training for simplicity—only the final model is registered. |
 | `Dockerfile` | Multi-stage Docker build. Builder stage installs dependencies (includes git for pip install from GitHub). Final stage is based on Python 3.10-slim with cron and curl for scheduling and health checks. Exposes port 8080. |
 | `entrypoint.sh` | Bash entrypoint script supporting three modes: `api` (runs Flask app), `scheduler` (starts cron daemon and tails log), `retrain` (runs retraining pipeline with arguments). |
 | `requirements.txt` | App-specific Python dependencies (same as root). |
@@ -136,13 +136,13 @@ This system predicts customer churn probability based on user event data (e.g., 
 
 | File | Description |
 |------|-------------|
-| `dashboard.html` | Single-page web dashboard (833 lines). Dark-themed UI built with vanilla JavaScript. Features: statistics cards showing user counts by risk level, filterable/searchable user table with churn probabilities, risk badges, and animated probability bars. Fetches data from `/api/churn-predictions` endpoint. |
+| `dashboard.html` | Single-page web dashboard. Dark-themed UI built with vanilla JavaScript. Features: statistics cards showing user counts by risk level, filterable/searchable user table with churn probabilities, risk badges, and animated probability bars. Fetches basic stats from `/api/stats` first (works without model), then predictions from `/api/churn-predictions`. |
 
 #### Scripts Directory (`scripts/`)
 
 | File | Description |
 |------|-------------|
-| `load_data.py` | Python utility for loading event data into the system. Supports both JSON and CSV file formats. Sends events to the API's event ingestion endpoint. Optionally triggers model retraining after data load. Usage: `python load_data.py <data_file> [api_url]` |
+| `load_data.py` | Python utility for loading event data into the system. Supports JSONL file format. Uses a thread pool (16 workers) for parallel event ingestion. Optionally triggers model retraining after data load. Usage: `python load_data.py <data_file> [api_url]` |
 | `sample_events.json` | Sample JSON file with 5 example events demonstrating the expected event schema. Includes fields for user info, session data, page visits, and song plays. Useful for testing the system. |
 
 ---
@@ -340,6 +340,12 @@ The API documentation is available at `http://localhost:8080/docs` when the serv
 |--------|----------|-------------|
 | GET | `/health/check` | Comprehensive health check (database + MLFlow) |
 
+#### Stats
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/stats` | Get basic database statistics (total users/events). Works without model. |
+
 #### Events (v1)
 
 | Method | Endpoint | Description |
@@ -362,10 +368,7 @@ Query parameters:
 |--------|----------|-------------|
 | GET | `/v1/admin/config` | Get current configuration |
 | POST | `/v1/admin/reload-model` | Force reload model from MLFlow |
-| POST | `/v1/admin/retrain` | Trigger model retraining |
-
-Query parameters for `/v1/admin/retrain`:
-- `model` (string): Model type (lgbm, xgboost, catboost, rf)
+| POST | `/v1/admin/retrain` | Trigger model retraining (uses settings from config.yaml) |
 
 ### Example API Calls
 
@@ -450,11 +453,12 @@ Access the web dashboard at `http://localhost:8080/` when the API is running.
 - **Filtering**: Filter by risk level or "will churn" status
 - **Search**: Search users by ID or name
 - **Visual Indicators**: Color-coded risk badges and probability bars
+- **Graceful Degradation**: Shows total user count even when model isn't loaded
 
 ### Screenshot Elements
 
 - Dark-themed interface
-- Real-time data from `/api/churn-predictions` endpoint
+- Real-time data from `/api/stats` and `/api/churn-predictions` endpoints
 - Responsive design for mobile and desktop
 
 ---
@@ -464,15 +468,17 @@ Access the web dashboard at `http://localhost:8080/` when the API is running.
 Use the provided script to load event data:
 
 ```bash
-# Load from JSON file
-python scripts/load_data.py scripts/sample_events.json
-
-# Load from CSV file
-python scripts/load_data.py events.csv
+# Load from JSONL file (one JSON object per line)
+python scripts/load_data.py events.jsonl
 
 # Specify custom API URL
-python scripts/load_data.py events.json http://api-server:8080
+python scripts/load_data.py events.jsonl http://api-server:8080
+
+# Load only events up to a specific timestamp
+python scripts/load_data.py events.jsonl --max-ts 1543622400000
 ```
+
+The script uses 16 parallel workers for fast ingestion and shows progress every 1000 events.
 
 ### Event Schema
 

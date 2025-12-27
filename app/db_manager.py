@@ -195,6 +195,30 @@ class CassandraManager:
             print(f"Error getting max timestamp: {e}")
             return None
 
+    def get_stats(self) -> Dict[str, Any]:
+        """Get basic statistics about the data (total users, total events)."""
+        self.session.set_keyspace(self.keyspace)
+        try:
+            # Get unique user count and total events
+            rows = self.session.execute("SELECT COUNT(*) as total_events FROM events")
+            total_events = rows.one().total_events or 0
+
+            # Get distinct users (requires scanning but works)
+            user_rows = self.session.execute("SELECT DISTINCT userId FROM events")
+            total_users = sum(1 for _ in user_rows)
+
+            # Get max timestamp for date info
+            max_ts = self.get_max_timestamp()
+
+            return {
+                "total_users": total_users,
+                "total_events": total_events,
+                "max_timestamp": max_ts,
+            }
+        except Exception as e:
+            print(f"Error getting stats: {e}")
+            return {"total_users": 0, "total_events": 0, "max_timestamp": None}
+
     def fetch_events_up_to(self, end: datetime, lookback_days: int = 30) -> List[Dict]:
         """Fetch all events up to a specific date (for batch prediction)."""
         self.session.set_keyspace(self.keyspace)

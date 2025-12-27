@@ -106,13 +106,18 @@ def load_model(force_reload=False):
     model_name = config.get("mlflow.model_name", "Production")
     mlflow.set_tracking_uri(tracking_uri)
 
-    for uri in [f"models:/{model_name}/Production", f"models:/{model_name}/latest"]:
-        try:
-            _model = mlflow.pyfunc.load_model(uri)
+    # Get the latest version using MLflow's API
+    try:
+        client = mlflow.tracking.MlflowClient()
+        latest_versions = client.get_latest_versions(model_name)
+        if latest_versions:
+            latest = latest_versions[0]
+            # Use sklearn.load_model to get access to predict_proba()
+            _model = mlflow.sklearn.load_model(f"models:/{model_name}/{latest.version}")
             _model_loaded_at = now
             return _model
-        except Exception:
-            continue
+    except Exception:
+        pass
 
     return None
 
@@ -348,8 +353,9 @@ class ChurnPrediction(Resource):
             X = features_df.drop(columns=["userId"], errors="ignore").fillna(0)
 
             try:
-                proba = model.predict(X)
-                churn_prob = float(proba[0, 1] if len(proba.shape) > 1 else proba[0])
+                # Use predict_proba to get actual probability scores
+                proba = model.predict_proba(X)
+                churn_prob = float(proba[0, 1])  # Probability of class 1 (churn)
             except Exception as e:
                 return {
                     "success": False,
@@ -586,12 +592,9 @@ def generate_batch_predictions() -> dict:
 
         # Generate predictions
         try:
-            proba = model.predict(X)
-            # Handle different output formats
-            if len(proba.shape) > 1:
-                churn_probs = proba[:, 1]
-            else:
-                churn_probs = proba
+            # Use predict_proba to get actual probability scores
+            proba = model.predict_proba(X)
+            churn_probs = proba[:, 1]  # Probability of class 1 (churn)
         except Exception as e:
             return {
                 "success": False,
@@ -663,6 +666,33 @@ def generate_batch_predictions() -> dict:
         return {"success": False, "error": f"Database connection failed: {str(e)}"}
     except Exception as e:
         return {"success": False, "error": str(e)}
+
+
+@app.route("/api/stats")
+def api_stats():
+    """API endpoint for basic database stats (works without model)."""
+    try:
+        db = get_database()
+        stats = db.get_stats()
+
+        # Calculate cutoff date from max timestamp
+        cutoff_date = None
+        if stats.get("max_timestamp"):
+            max_date = datetime.fromtimestamp(stats["max_timestamp"] / 1000)
+            days_since_monday = max_date.weekday()
+            monday = max_date - timedelta(days=days_since_monday)
+            cutoff_date = monday.replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
+
+        return jsonify(
+            {
+                "success": True,
+                "total_users": stats["total_users"],
+                "total_events": stats["total_events"],
+                "cutoff_date": cutoff_date,
+            }
+        ), 200
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 500
 
 
 @app.route("/api/churn-predictions")
