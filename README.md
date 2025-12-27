@@ -455,6 +455,12 @@ Access the web dashboard at `http://localhost:8080/` when the API is running.
 - **Visual Indicators**: Color-coded risk badges and probability bars
 - **Graceful Degradation**: Shows total user count even when model isn't loaded
 
+### Screenshot
+
+![Dashboard Screenshot](image.png)
+
+*Dashboard showing churn predictions with statistics overview, risk level filtering, and user table with probability bars.*
+
 ### Screenshot Elements
 
 - Dark-themed interface
